@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NORTE'S ESPANCA — Organizador</title>
+  <style>
+    /* Reset e tipografia */
+    :root{
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --muted: #6b7280;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);-webkit-font-smoothing:antialiased}
+    .center { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+
+    /* Card login */
+    .login-card{
+      width:100%;
+      max-width:380px;
+      background:var(--card);
+      border-radius:12px;
+      box-shadow:0 8px 30px rgba(15,23,42,0.08);
+      padding:20px;
+      text-align:center;
+    }
+    .logo{
+      width:96px; height:96px; object-fit:cover; border-radius:50%;
+      border:3px solid rgba(37,99,235,0.12); display:block; margin:0 auto 10px;
+    }
+    .brand{
+      font-weight:700; color:var(--primary); margin:6px 0 14px; letter-spacing:0.6px;
+      font-size:18px;
+    }
+    input[type="text"], input[type="password"]{
+      width:100%; padding:10px 12px; border-radius:8px; border:1px solid #e6e9ef; margin:8px 0; box-sizing:border-box;
+      font-size:14px;
+    }
+    .login-btn{
+      width:100%; padding:10px; border-radius:8px; border:0; background:var(--primary); color:white; cursor:pointer;
+      font-weight:600; margin-top:10px;
+    }
+
+    /* App area (inicialmente escondida) */
+    #app{ display:none; width:100%; max-width:720px; margin:0 auto; }
+    .card{
+      background:var(--card); border-radius:12px; padding:18px; box-shadow:0 8px 30px rgba(15,23,42,0.08);
+    }
+    .heading{font-size:16px; margin:0 0 12px 0; color:#0f172a; font-weight:600}
+    label.muted{ display:block; color:var(--muted); font-size:13px; margin-bottom:6px }
+
+    textarea{
+      width:100%; min-height:150px; resize:vertical; padding:10px; border-radius:8px; border:1px solid #e6e9ef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace; font-size:13px; box-sizing:border-box;
+      background:#fbfdff;
+    }
+    .btn{ display:block; width:100%; padding:10px; margin-top:10px; border-radius:8px; border:0; font-size:14px; cursor:pointer; }
+    .btn.primary{ background:var(--primary); color:#fff; }
+    .btn.ghost{ background:#f3f4f6; color:#0f172a; border:1px solid #e6e9ef; }
+
+    .result{
+      margin-top:14px; min-height:120px; padding:10px; border-radius:8px; background:#fbfdff; font-family:ui-monospace,monospace;
+      white-space:pre-wrap; font-size:13px; border:1px dashed #e6e9ef;
+    }
+
+    .small{font-size:13px;color:var(--muted); margin-top:8px}
+    @media (max-width:640px){
+      .login-card{max-width:100%}
+      #app{padding:0 12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="center">
+
+    <!-- LOGIN -->
+    <div class="login-card" id="login">
+      <img class="logo" src="https://todabandeira.com.br/bandeira-do-para/" alt="Logo" />
+      <div class="brand">NORTE'S ESPANCA</div>
+
+      <input id="user" type="text" placeholder="Usuário" autocomplete="username" />
+      <input id="pass" type="password" placeholder="Senha" autocomplete="current-password" />
+      <button class="login-btn" onclick="doLogin()">Entrar</button>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="app" style="width:100%;max-width:720px;">
+      <div class="card" role="main" aria-label="Organizador de credenciais">
+        <div class="heading">Organizador minimal</div>
+        <label class="muted" for="input">Cole aqui o texto (blocos com ponto-e-vírgula ou em linhas)</label>
+        <textarea id="input" placeholder="Cole aqui... (ex.: email;senha;https://client.2zie.com/2fa/...)"></textarea>
+
+        <button id="process" class="btn primary">Processar</button>
+        <button id="copy" class="btn ghost">Copiar Resultado</button>
+        <button id="clear" class="btn ghost">Limpar</button>
+
+        <div id="result" class="result" aria-live="polite"></div>
+        <div class="small">Saída: para cada item, 3 linhas — email / senha / primeiro link 2FA. Links do tipo <code>https://webhook.site/messages/...</code> são removidos.</div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+function doLogin(){
+  const u = document.getElementById('user').value.trim();
+  const p = document.getElementById('pass').value.trim();
+  if(u === 'valente7' && p === '1120'){
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    setTimeout(()=>document.getElementById('input').focus(),80);
+  } else {
+    alert('Usuário ou senha incorretos');
+  }
+}
+
+function isEmail(s){ return typeof s === 'string' && s.includes('@'); }
+function isHttp(s){ return typeof s === 'string' && /^https?:\/\//i.test(s); }
+function isWebhookSite(s){ return typeof s === 'string' && s.startsWith('https://webhook.site/messages/'); }
+
+function parseByLines(raw){
+  if(!raw) return [];
+  const lines = raw.replace(/\r/g,'').split(/\n+/).map(l=>l.trim()).filter(Boolean);
+  const groups = [];
+  let current = null;
+  for(const line of lines){
+    if(isEmail(line)){
+      if(current) groups.push(current);
+      current = { email: line, senha: '', link2fa: '', other: [] };
+      continue;
+    }
+    if(!current) current = { email:'', senha:'', link2fa:'', other:[] };
+    if(isHttp(line)){
+      if(!isWebhookSite(line) && !current.link2fa) current.link2fa = line;
+      else current.other.push(line);
+      continue;
+    }
+    if(line.includes(';')){
+      const parts = line.split(';').map(p=>p.trim()).filter(Boolean);
+      for(const p of parts){
+        if(isEmail(p) && !current.email) current.email = p;
+        else if(isHttp(p)){
+          if(!isWebhookSite(p) && !current.link2fa) current.link2fa = p;
+          else current.other.push(p);
+        } else if(!current.senha){
+          current.senha = p;
+        } else current.other.push(p);
+      }
+      continue;
+    }
+    if(!current.senha) current.senha = line;
+    else current.other.push(line);
+  }
+  if(current) groups.push(current);
+  return groups
+    .filter(g => g.email || g.senha || g.link2fa)
+    .map(g => ({ email: g.email||'', senha: g.senha||'', link2fa: g.link2fa||'' }));
+}
+
+function parseByTokens(raw){
+  if(!raw) return [];
+  const tokens = raw.replace(/\r/g,'').split(/\s+/).map(t=>t.trim()).filter(Boolean);
+  const groups = [];
+  for(const tok of tokens){
+    if(tok.includes(';')){
+      const parts = tok.split(';').map(p=>p.trim()).filter(Boolean);
+      const email = parts.find(p=>isEmail(p)) || parts[0] || '';
+      let senha = '';
+      for(let i=0;i<parts.length;i++){
+        if(isEmail(parts[i]) && i+1 < parts.length){ senha = parts[i+1]; break; }
+      }
+      if(!senha && parts.length > 1) senha = parts[1] || '';
+      const link2fa = parts.find(p=>isHttp(p) && !isWebhookSite(p)) || '';
+      groups.push({ email, senha, link2fa });
+    } else {
+      if(isEmail(tok)){
+        groups.push({ email: tok, senha:'', link2fa:'' });
+      } else if(isHttp(tok)){
+        const last = groups[groups.length-1];
+        if(last && !last.link2fa && !isWebhookSite(tok)) last.link2fa = tok;
+      } else {
+        const last = groups[groups.length-1];
+        if(last && !last.senha && last.email) last.senha = tok;
+      }
+    }
+  }
+  return groups;
+}
+
+function parseInput(raw){
+  if(!raw || !raw.trim()) return [];
+  const byLines = parseByLines(raw);
+  const plausible = byLines.filter(g => g.email && (g.senha || g.link2fa));
+  if(plausible.length > 0){
+    const byTokens = parseByTokens(raw);
+    return byLines.map(g => {
+      if((!g.link2fa || g.link2fa === '') && g.email){
+        const found = byTokens.find(t => t.email === g.email && t.link2fa);
+        if(found) return { email: g.email, senha: g.senha || found.senha || '', link2fa: found.link2fa || '' };
+      }
+      return g;
+    });
+  }
+  return parseByTokens(raw);
+}
+
+function formatResult(groups){
+  return groups.map(g => `${g.email}\n${g.senha}\n${g.link2fa}`).join('\n\n');
+}
+
+const inputEl = document.getElementById('input');
+const resEl   = document.getElementById('result');
+document.getElementById('process').addEventListener('click', ()=>{
+  const raw = inputEl.value || '';
+  const groups = parseInput(raw);
+  const good = groups.filter(g => g.email || g.senha || g.link2fa);
+  resEl.textContent = good.length ? formatResult(good) : 'Nenhum dado válido encontrado.';
+});
+document.getElementById('copy').addEventListener('click', async ()=>{
+  const t = resEl.textContent || '';
+  if(!t) return;
+  try{
+    await navigator.clipboard.writeText(t);
+    const old = btnCopy.textContent;
+    btnCopy.textContent = 'Copiado!';
+    setTimeout(()=> btnCopy.textContent = old, 1000);
+  }catch(e){
+    resEl.focus();
+  }
+});
+document.getElementById('clear').addEventListener('click', ()=>{
+  inputEl.value = '';
+  resEl.textContent = '';
+});
+</script>
+</body>
+</html>
